@@ -1,0 +1,88 @@
+namespace SecureHive.Diagnostics.AspNetCore;
+
+public static class SyntethicSource
+{
+
+    public static readonly HashSet<string> Basic =
+    [
+        "search",
+        "spider",
+        "crawl",
+        "Bot",
+        "Monitor",
+        "AlwaysOn"
+    ];
+
+    public static readonly HashSet<string> Extended =
+    [
+        .. Basic,
+        "BrowserMob",
+        "BingPreview",
+        "PagePeeker",
+        "WebThumb",
+        "URL2PNG",
+        "ZooShot",
+        "GomezA",
+        "Google SketchUp",
+        "Read Later",
+        "KTXN",
+        "KHTE",
+        "Keynote",
+        "Pingdom",
+        "zao",
+        "borg",
+        "oegp",
+        "silk",
+        "Xenu",
+        "zeal",
+        "NING",
+        "htdig",
+        "lycos",
+        "slurp",
+        "teoma",
+        "voila",
+        "yahoo",
+        "Sogou",
+        "CiBra",
+        "Nutch",
+        "Java",
+        "JNLP",
+        "Daumoa",
+        "Genieo",
+        "ichiro",
+        "larbin",
+        "pompos",
+        "Scrapy",
+        "snappy",
+        "speedy",
+        "vortex",
+        "favicon",
+        "indexer",
+        "Riddler",
+        "scooter",
+        "scraper",
+        "scrubby",
+        "WhatWeb",
+        "WinHTTP",
+        "voyager",
+        "archiver",
+        "Icarus6j",
+        "mogimogi",
+        "Netvibes",
+        "altavista",
+        "charlotte",
+        "findlinks",
+        "Retreiver",
+        "TLSProber",
+        "WordPress",
+        "wsr-agent",
+        "http client",
+        "Python-urllib",
+        "AppEngine-Google",
+        "semanticdiscovery",
+        "facebookexternalhit",
+        "web/snippet",
+        "Google-HTTP-Java-Client"
+    ];
+}
+

@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SecureHive.Diagnostics.Generators/SecureHive.Diagnostics.Generators.csproj"/>
+    <ProjectReference Include="../../src/SecureHive.Diagnostics.Abstractions/SecureHive.Diagnostics.Abstractions.csproj"/>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,110 @@
+@baseUrl = http://localhost:17100
+
+# Start the sample AppHost to configure all stores and apply database migrations.
+# Run each store's create request before its read and delete requests.
+# Rider response handlers save the created IDs for subsequent requests.
+
+### Run all telemetry examples
+GET {{baseUrl}}/telemetry
+Accept: application/json
+
+### SQL Server: create
+# @name create_mssql
+POST {{baseUrl}}/samples/mssql/
+Accept: application/json
+
+> {%
+    client.global.clear("mssqlId");
+    if (response.status !== 201 || !response.body.id) {
+        throw new Error("Create failed: expected HTTP 201 and a response ID.");
+    }
+    client.global.set("mssqlId", response.body.id);
+%}
+
+### SQL Server: read
+GET {{baseUrl}}/samples/mssql/{{mssqlId}}
+Accept: application/json
+
+### SQL Server: delete
+DELETE {{baseUrl}}/samples/mssql/{{mssqlId}}
+
+### PostgreSQL: create
+# @name create_postgresdb
+POST {{baseUrl}}/samples/postgresdb/
+Accept: application/json
+
+> {%
+    client.global.clear("postgresdbId");
+    if (response.status !== 201 || !response.body.id) {
+        throw new Error("Create failed: expected HTTP 201 and a response ID.");
+    }
+    client.global.set("postgresdbId", response.body.id);
+%}
+
+### PostgreSQL: read
+GET {{baseUrl}}/samples/postgresdb/{{postgresdbId}}
+Accept: application/json
+
+### PostgreSQL: delete
+DELETE {{baseUrl}}/samples/postgresdb/{{postgresdbId}}
+
+### SQLite: create
+# @name create_sqlite
+POST {{baseUrl}}/samples/sqlite/
+Accept: application/json
+
+> {%
+    client.global.clear("sqliteId");
+    if (response.status !== 201 || !response.body.id) {
+        throw new Error("Create failed: expected HTTP 201 and a response ID.");
+    }
+    client.global.set("sqliteId", response.body.id);
+%}
+
+### SQLite: read
+GET {{baseUrl}}/samples/sqlite/{{sqliteId}}
+Accept: application/json
+
+### SQLite: delete
+DELETE {{baseUrl}}/samples/sqlite/{{sqliteId}}
+
+### Redis: create
+# @name create_redis
+POST {{baseUrl}}/samples/redis/
+Accept: application/json
+
+> {%
+    client.global.clear("redisId");
+    if (response.status !== 201 || !response.body.id) {
+        throw new Error("Create failed: expected HTTP 201 and a response ID.");
+    }
+    client.global.set("redisId", response.body.id);
+%}
+
+### Redis: read
+GET {{baseUrl}}/samples/redis/{{redisId}}
+Accept: application/json
+
+### Redis: delete
+DELETE {{baseUrl}}/samples/redis/{{redisId}}
+
+### Dragonfly: create
+# @name create_dragonfly
+POST {{baseUrl}}/samples/dragonfly/
+Accept: application/json
+
+> {%
+    client.global.clear("dragonflyId");
+    if (response.status !== 201 || !response.body.id) {
+        throw new Error("Create failed: expected HTTP 201 and a response ID.");
+    }
+    client.global.set("dragonflyId", response.body.id);
+%}
+
+### Dragonfly: read
+GET {{baseUrl}}/samples/dragonfly/{{dragonflyId}}
+Accept: application/json
+
+### Dragonfly: delete
+DELETE {{baseUrl}}/samples/dragonfly/{{dragonflyId}}
+

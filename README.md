@@ -1,232 +1,338 @@
-# Blueprint.Dotnet
+# SecureHive.Diagnostics
 
-[![PR Validation](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/pr.yml/badge.svg)](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/pr.yml)
-[![Nightly](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/nightly.yml/badge.svg)](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/nightly.yml)
-[![Deployment](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/deployment.yml/badge.svg)](https://github.com/Neskatin/Blueprint.Dotnet/actions/workflows/deployment.yml)
+[![PR Validation](https://github.com/Neskatin/Diagnostics/actions/workflows/pr.yml/badge.svg)](https://github.com/Neskatin/Diagnostics/actions/workflows/pr.yml)
+[![Nightly](https://github.com/Neskatin/Diagnostics/actions/workflows/nightly.yml/badge.svg)](https://github.com/Neskatin/Diagnostics/actions/workflows/nightly.yml)
+[![Deployment](https://github.com/Neskatin/Diagnostics/actions/workflows/deployment.yml/badge.svg)](https://github.com/Neskatin/Diagnostics/actions/workflows/deployment.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-Blueprint/Boilerplate for .NET projects.
+Add application traces and metrics to .NET 11 services with less `ActivitySource` and `Meter` boilerplate. Declare an instrumentation class, register its generated source with OpenTelemetry, and wrap the operations you want to observe.
 
-<!-- blueprint:start -->
-## Using this template
+The library provides:
 
-This repository is a GitHub template. It gives a new .NET repository a ready-made
-build setup, CI/CD pipelines, dependency updates, license checks, and AI agent
-instructions, so you can start writing code right away.
+- A source generator that creates an `ActivitySource`, a `Meter`, and activity creation methods from `[Instrumentation]`.
+- Typed tag and baggage setters generated from constants.
+- Helpers for activity status, exceptions, parent relationships, and links.
+- Optional outgoing baggage filtering and ASP.NET Core request filtering and enrichment.
 
-### What's included
+You still choose the operations to instrument and configure OpenTelemetry collection and export. Installing the package alone does not collect or export telemetry.
 
-| Area                 | What you get                                                                                                   |
-|----------------------|----------------------------------------------------------------------------------------------------------------|
-| Build                | .NET 11 SDK pinned in `global.json`, shared `Directory.Build.props`, nullable enabled, warnings as errors      |
-| Packages             | Central package management, transitive pinning, lock files (locked restore in CI)                              |
-| NuGet sources        | `NuGet.config` with nuget.org and GitHub Packages, scoped via package source mapping                           |
-| Tests                | xUnit v3 on Microsoft.Testing.Platform, code coverage and TRX reports preconfigured for everything in `tests/` |
-| Code style           | Extensive `.editorconfig`, enforced with `dotnet format`                                                       |
-| Versioning           | GitVersion (ContinuousDelivery) with `+semver:` commit message bumps                                           |
-| CI/CD                | PR validation, nightly validation with NuGet Audit, deployment to GitHub Packages with repository tags         |
-| Dependency updates   | Renovate configuration for NuGet packages, the .NET SDK, and .NET tools                                        |
-| License compliance   | `nuget-license` with an allow-list of licenses                                                                 |
-| AI agents            | `AGENTS.md` with coding, testing, and architecture rules, referenced by `CLAUDE.md` and `GEMINI.md`            |
-| Developer experience | `Makefile` with shortcuts, issue templates, PR template, changelog                                             |
+## Choose your packages
 
-### Create a new project
+| Package                               | Install it for                                                                                                                                                                     |
+|---------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `SecureHive.Diagnostics`              | Generated instrumentation and tag/baggage setters, activity helpers, and OpenTelemetry baggage configuration. This is the starting point for most consumers.                       |
+| `SecureHive.Diagnostics.Abstractions` | Only the attributes, contracts, and handwritten activity extensions. Included transitively by `SecureHive.Diagnostics`; installing it alone does **not** enable source generation. |
+| `SecureHive.Diagnostics.AspNetCore`   | Optional HTTP request filters and activity enrichment for ASP.NET Core. Install alongside the main package if you also need generated instrumentation.                             |
 
-1. Click **Use this template** on [GitHub](https://github.com/Neskatin/Blueprint.Dotnet) and create your repository.
-2. Clone the new repository and run the setup script from its root:
+The libraries target **.NET 11**. The generator ships inside `SecureHive.Diagnostics` as an analyzer; there is no separate generator package to install.
 
-   ```bash
-   ./setup.sh
-   ```
+The packages are published to GitHub Packages, which requires authentication even for public packages. Add the feed once with a personal access token (classic) that has the `read:packages` scope:
 
-   The script asks for a few values and suggests defaults from the folder name,
-   the git remote, and `Directory.Build.props`. To run it without prompts:
+```bash
+dotnet nuget add source https://nuget.pkg.github.com/Neskatin/index.json -n GitHub -u <github-user> -p <token> --store-password-in-clear-text
+```
 
-   ```bash
-   ./setup.sh --name My.Project --description "My project" --yes
-   ```
+On Windows, you can omit `--store-password-in-clear-text`.
 
-   Run `./setup.sh --help` for all options. Execute the script, do not `source` it.
+## Quick start: trace an operation and count it
 
-3. Review the changes, then commit and push:
+This console example exports traces and metrics to the terminal so you can verify the setup before connecting a telemetry backend.
 
-   ```bash
-   git status && git diff
-   git add -A && git commit -m "Initialize My.Project from Blueprint.Dotnet" && git push
-   ```
+### 1. Install
 
-### What `setup.sh` does
+In a .NET 11 console project:
 
-- Replaces the template name, repository URL, and description in all files
-- Renames `Blueprint.Dotnet.slnx` to `<ProjectName>.slnx`
-- Points the GitHub Packages NuGet source to the owner of your repository
-- Updates authors, company, and the license year
-- Enables the GitHub workflows (they are disabled in the template repository itself)
-- Removes this section from the README
-- Optionally, with the GitHub CLI (`gh`): creates the GitHub environment for
-  publishing and sets the default GitHub Actions token to read-only
-- Deletes itself (keep it with `--keep-script`)
+```bash
+dotnet add package SecureHive.Diagnostics
+dotnet add package Microsoft.Extensions.Hosting
+dotnet add package OpenTelemetry.Extensions.Hosting
+dotnet add package OpenTelemetry.Exporter.Console
+```
 
-Requirements: `bash`, `perl`, and `git`. `gh` (authenticated) and `jq` are optional.
+The OpenTelemetry hosting and exporter packages are application dependencies you add separately. If your project manages package versions centrally, put their versions in `Directory.Packages.props`.
 
-### After setup
+### 2. Declare your instrumentation
 
-- Install the [Mend Renovate GitHub App](https://github.com/apps/renovate) for your repository.
-- Add the Renovate secret `GITHUB_PACKAGES_TOKEN` (classic PAT with `read:packages`)
-  in the [Mend developer portal](https://developer.mend.io).
-- Protect `main` and require the **PR Validation** checks.
-- Add your first projects (see [Project structure](#project-structure)).
-<!-- blueprint:end -->
+Create `OrdersInstrumentation.cs`:
 
-## Prerequisites
+```csharp
+using System.Diagnostics.Metrics;
+using SecureHive.Diagnostics.Abstractions.Attributes;
 
-- [.NET SDK 11](https://dotnet.microsoft.com/download) (the exact version is pinned in `global.json`)
-- `make` (optional, for the shortcuts below)
+namespace Orders;
 
-## Getting started
+[Instrumentation]
+public static partial class OrdersInstrumentation
+{
+    public static readonly Counter<long> CompletedOrders;
+
+    static OrdersInstrumentation()
+    {
+        CompletedOrders = Meter.CreateCounter<long>("orders.completed");
+    }
+}
+```
+
+`Meter`, `ActivitySource`, and `AssemblyName` are generated at compile time. Your class must be **partial, top-level, and non-generic**. A static class is useful for sharing instrumentation throughout a service.
+
+### 3. Register collection and instrument an operation
+
+Replace `Program.cs` with:
+
+```csharp
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
+using OpenTelemetry.Metrics;
+using OpenTelemetry.Resources;
+using OpenTelemetry.Trace;
+using Orders;
+using SecureHive.Diagnostics.Abstractions.Extensions;
+
+var builder = Host.CreateApplicationBuilder(args);
+
+builder.Services.AddOpenTelemetry()
+    .ConfigureResource(resource => resource.AddService("orders-service"))
+    .WithTracing(tracing => tracing
+        .AddSource(OrdersInstrumentation.AssemblyName)
+        .AddConsoleExporter())
+    .WithMetrics(metrics => metrics
+        .AddMeter(OrdersInstrumentation.AssemblyName)
+        .AddConsoleExporter());
+
+using var host = builder.Build();
+await host.StartAsync();
+
+using (var activity = OrdersInstrumentation.StartActivity(name: "orders.place"))
+{
+    activity?.SetTag("orders.id", "order-123");
+
+    try
+    {
+        // Replace with the operation you want to measure.
+        await Task.Delay(50);
+        OrdersInstrumentation.CompletedOrders.Add(1);
+        activity.Success();
+    }
+    catch (Exception exception)
+    {
+        activity.Failed(exception);
+        throw;
+    }
+}
+
+await host.StopAsync();
+```
+
+Run `dotnet run`. The console exporter prints an `orders.place` span with its duration, status, and order ID, plus the `orders.completed` metric. The activity is disposed before the host stops, and the telemetry providers are disposed with the host.
+
+`AddSource` enables collection from the generated `ActivitySource`; `AddMeter` enables collection from the generated `Meter`. Both use `AssemblyName`. The OpenTelemetry service name (`orders-service`) identifies the running service and is configured separately.
+
+**Always dispose activities**, normally with `using`. Activity creation can return `null` if no listener subscribes or sampling declines it. Use `?.` for standard activity APIs; this library's activity extensions and generated setters accept `Activity?` directly. Metrics do not require an active activity.
+
+For an OTLP backend, install `OpenTelemetry.Exporter.OpenTelemetryProtocol` and replace the console exporters with `AddOtlpExporter()` in both pipelines. Configure the endpoint and protocol for your collector through OpenTelemetry configuration, such as `OTEL_EXPORTER_OTLP_ENDPOINT` and `OTEL_EXPORTER_OTLP_PROTOCOL`.
+
+## Name and share instrumentation
+
+By default, `AssemblyName` is the instrumentation class's **namespace** (or the assembly name for a class in the global namespace). `AssemblyPrefix` is derived from that namespace in lowercase with underscores between words, and `AssemblyVersion` comes from the assembly version.
+
+Override the generated identity when you need stable source names independent of namespace changes:
+
+```csharp
+[Instrumentation(AssemblyName = "Acme.Orders", AssemblyPrefix = "acme.orders")]
+public static partial class OrdersInstrumentation;
+```
+
+Keep using the generated `AssemblyName` in `AddSource` and `AddMeter` so registration follows the configured identity. Register every distinct source/meter name your application uses.
+
+To reuse another instrumentation class's source, meter, and identity:
+
+```csharp
+[Instrumentation(typeof(OrdersInstrumentation))]
+public static partial class PaymentsInstrumentation;
+```
+
+Non-static instrumentation classes are also supported: generated activity methods are instance methods and the class implements `IInstrumentation`. The source and meter remain static. Register your class with dependency injection yourself if you use this form.
+
+## Choose how an activity starts
+
+The generated methods support explicit operation names and names derived from a caller type and method:
+
+```csharp
+using var named = OrdersInstrumentation.StartActivity(name: "orders.validate");
+
+// Inside OrderService.PlaceAsync, this names the span OrderService.PlaceAsync.
+using var inferred = OrdersInstrumentation.StartActivity<OrderService>();
+
+// Also accepts a runtime Type or an explicit typeName plus callerMemberName.
+using var typed = OrdersInstrumentation.StartActivity(typeof(OrderService));
+```
+
+Use stable operation names; put identifiers and other per-request values in tags. Use the named `name:` argument to select the explicit-name overload unambiguously.
+
+| Method                     | Use it to                                                                                                                                    |
+|----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
+| `StartActivity`            | Start a child of the current activity, or a new trace if none is active. Defaults to `ActivityKind.Internal`; pass `kind:` for another kind. |
+| `CreateActivity`           | Create an unstarted activity so you can set its parent before calling `activity?.Start()`.                                                   |
+| `StartRootActivity`        | Start a separate trace and link it to the current activity, if present.                                                                      |
+| `StartIgnoredActivity`     | Start an activity and mark it irrelevant by clearing `Recorded` and `IsAllDataRequested`.                                                    |
+| `StartIgnoredRootActivity` | Combine the separate-root behavior with the ignored flags.                                                                                   |
+
+Ignored activities change recording flags; they are not a general suppression scope for every downstream instrumentation or exporter.
+
+## Generate typed tags and baggage
+
+Use **tags** for data attached to a span. Use **baggage** for context that may travel to downstream services. Declare the keys once and generate setters to avoid repeating strings throughout your application:
+
+```csharp
+using SecureHive.Diagnostics.Abstractions.Attributes;
+
+namespace Orders;
+
+[ActivityExtensions]
+public static partial class OrderActivityFields
+{
+    [Tag]
+    public const string OrderId = "orders.id";
+
+    [Tag(typeof(int))]
+    public const string ItemCount = "orders.item_count";
+
+    [Baggage]
+    public const string Tenant = "orders.tenant";
+}
+```
+
+Use the generated extension methods from the same namespace, or import `Orders`:
+
+```csharp
+using var activity = OrdersInstrumentation.StartActivity(name: "orders.place");
+activity.SetOrderIdTag("order-123");
+activity.SetItemCountTag(3);
+activity.SetTenantBaggage("tenant-42");
+```
+
+Setter names are **`Set<FieldName>Tag`** and **`Set<FieldName>Baggage`**. The containing class must be top-level, non-generic, and `static partial`; annotated fields must be `const string`. The default value type is `string`; pass `typeof(...)` to generate a typed setter. Multiple attributes can generate overloads for a key.
+
+Setters return the supplied activity for chaining. A null activity is safe, and a null value leaves the existing value unchanged. Non-string baggage values are converted with `ToString()`. Tag setters serialize dictionary values as JSON and materialize supported generic enumerable values as arrays; see the [typed tag examples](samples/SecureHive.Diagnostics.Samples.ConsoleApp/TagActivityTags.cs).
+
+### Allow only selected baggage keys to leave your process
+
+```csharp
+using SecureHive.Diagnostics;
+
+builder.Services.AddOpenTelemetry()
+    .AddOtelCompliance(key => key.StartsWith("orders.", StringComparison.Ordinal));
+```
+
+Call this once during telemetry startup. It replaces the **process-wide default propagator** with W3C trace context and a filtering baggage propagator. The predicate filters keys when baggage is **injected into outgoing requests**. Incoming extraction still uses the standard baggage propagator; this does not reject incoming baggage or remove local values.
+
+Only allow context you intend to share with downstream services. Never place secrets in baggage.
+
+## Record failures and relationships
+
+Import `SecureHive.Diagnostics.Abstractions.Extensions` for these null-safe activity extensions:
+
+| Extension                       | Behavior                                                                                                                                |
+|---------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
+| `Failed(exception)`             | Sets error status with the exception message and adds the exception to the activity.                                                    |
+| `Failed(message)` / `Failed()`  | Sets error status, optionally with a description.                                                                                       |
+| `Success()` / `Unset()`         | Sets status to `Ok` / `Unset`.                                                                                                          |
+| `Link(otherActivity, linkType)` | Adds a link to another activity, optionally classified with `ActivityLinkType`.                                                         |
+| `MarkAsIrrelevant()`            | Clears the recorded flag and disables all-data collection on the activity.                                                              |
+| `GetBaggages()`                 | Returns non-null baggage values as a dictionary, or `null` if none exist.                                                               |
+| `SetParent(parentId, baggage)`  | Sets a parent and optional baggage on an **unstarted** activity; throws if it has already started and a non-null parent ID is supplied. |
+
+For example, link a retry to the original attempt:
+
+```csharp
+using SecureHive.Diagnostics.Abstractions.Contracts;
+using SecureHive.Diagnostics.Abstractions.Extensions;
+
+retryActivity.Link(originalActivity, ActivityLinkType.RetryOf);
+```
+
+## ASP.NET Core: filter requests and enrich spans
+
+Install the optional helpers and OpenTelemetry HTTP instrumentation in your web project:
+
+```bash
+dotnet add package SecureHive.Diagnostics.AspNetCore
+dotnet add package OpenTelemetry.Instrumentation.AspNetCore
+```
+
+Extend your existing OpenTelemetry registration:
+
+```csharp
+using OpenTelemetry.Trace;
+using SecureHive.Diagnostics.AspNetCore;
+
+builder.Services.AddOpenTelemetry()
+    .WithTracing(tracing => tracing
+        .AddAspNetCoreInstrumentation(options =>
+        {
+            options.Filter = FilterExtensions.Default;
+        })
+        .AddAspNetCoreEnrichInstrumentation((activity, context) =>
+        {
+            activity.SetTag("app.request.region",
+                context.Request.Headers["X-Region"].ToString());
+        }));
+```
+
+Keep your `AddSource`, resource, and exporter configuration from the earlier example. Filtering and enrichment are independent; enable either or both.
+
+`FilterExtensions.Default` returns `false` for requests to `/`, `/health`, `/version`, `/config`, `/favicon.ico`, and the `/openapi`, `/openapi-ui`, and `/swagger` path families, as well as requests with a matching basic synthetic user agent. Paths match case-insensitively. Review this before enabling it if your root route is a business endpoint.
+
+For a narrower policy, compose individual predicates. A filter returns **`true` to collect** a request:
+
+```csharp
+options.Filter = context => !context.IsAppHealthCheck() && !context.IsAppFavicon();
+```
+
+Other available predicates include `IsAppRoot`, `IsAppVersion`, `IsAppConfig`, `IsAppOpenApi`, `IsAppOpenApiUi`, `IsAppSwagger`, `IsBasicSynteticSource`, and `IsExtendedSynteticSource` (the API uses these spellings). `IsPathMatch` accepts a regex pattern or a `Regex` instance for your own routes.
+
+The enrichment processor invokes your callback at **both activity start and end** whenever an `HttpContext` is available. It also applies to child activities during a request. Keep the callback inexpensive and safe to run twice; assigning tags works well. Request identity may only be available later in the request, after authentication middleware has run.
+
+## Troubleshooting
+
+| Symptom                                                     | Check                                                                                                                                                                                                         |
+|-------------------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `ActivitySource`, `Meter`, or generated methods are missing | Install `SecureHive.Diagnostics` in the project declaring the attributed class. Check that analyzers have not been excluded and fix generator diagnostics. Abstractions alone does not contain the generator. |
+| `StartActivity` returns `null`                              | Build/start your telemetry host before the operation, register the exact generated `AssemblyName` with `AddSource`, and check sampling.                                                                       |
+| Spans exist but never reach the backend                     | Configure an exporter and its destination. Dispose activities before shutting down the provider.                                                                                                              |
+| Metrics are missing                                         | Register `AddMeter` as well as `AddSource`, configure a metric exporter, and allow its export interval or a graceful shutdown.                                                                                |
+| A generated setter cannot be found                          | Import the declaring namespace and include the `Tag` or `Baggage` suffix, for example `SetOrderIdTag`.                                                                                                        |
+| HTTP request spans are missing                              | Check whether your route or user agent matches `FilterExtensions.Default`.                                                                                                                                    |
+| A baggage key is not sent downstream                        | Check the outgoing predicate passed to `AddOtelCompliance` and the downstream instrumentation's propagation setup.                                                                                            |
+
+## More examples
+
+- [Console instrumentation](samples/SecureHive.Diagnostics.Samples.ConsoleApp/ConsoleInstrumentation.cs): create a counter from the generated meter.
+- [Console telemetry examples](samples/SecureHive.Diagnostics.Samples.ConsoleApp/ConsoleTelemetryExamples.cs): activity overloads, status, links, baggage, and parent assignment.
+- [Typed tag declarations](samples/SecureHive.Diagnostics.Samples.ConsoleApp/TagActivityTags.cs): scalar, collection, nullable, and dictionary values.
+- [Web API sample](samples/SecureHive.Diagnostics.Samples.WebApi/Program.cs): HTTP instrumentation and request enrichment.
+- [Shared telemetry setup](samples/SecureHive.Diagnostics.Samples.Shared/SampleTelemetryRegistration.cs): OTLP export and storage instrumentation registration.
+
+## Development
+
+Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download) (pinned in `global.json`) and optionally `make`. Run `make help` to list all targets.
 
 ```bash
 make restore   # restore local tools and NuGet packages
 make build     # build the solution
 make test      # run all tests
+make check     # all pre-PR checks: restore, build, test, lint, license
 ```
 
-Before you open a pull request, run all checks at once:
+The samples run together through the Aspire AppHost, which needs a container runtime such as Docker:
 
 ```bash
-make check     # restore, build, test, lint, license
+dotnet run --project samples/SecureHive.Diagnostics.Samples.AppHost
 ```
 
-### Make targets
+- Add package versions only to `Directory.Packages.props`, and commit the `packages.lock.json` files. CI restores in locked mode.
+- `make license` checks all packages against `nuget-allowed-types.json`. License texts that need a manual mapping are in `licenses/`.
+- [GitVersion](https://gitversion.net) calculates versions from `v`-prefixed tags. Each release bumps the patch version unless a commit message contains `+semver: minor` or `+semver: major`.
+- Pushes to `main` that affect the packages publish them to GitHub Packages and tag the release, using the GitHub environment `Diagnostics`.
 
-| Target          | Description                                                  |
-|-----------------|--------------------------------------------------------------|
-| `make help`     | List all targets                                             |
-| `make restore`  | Restore local dotnet tools and NuGet packages                |
-| `make build`    | Build the solution                                           |
-| `make test`     | Run all tests                                                |
-| `make coverage` | Run tests with code coverage and create an HTML report       |
-| `make format`   | Apply code formatting                                        |
-| `make lint`     | Check code formatting without changing files                 |
-| `make license`  | Check the licenses of all NuGet packages                     |
-| `make outdated` | List outdated NuGet packages                                 |
-| `make version`  | Show the version calculated by GitVersion                    |
-| `make clean`    | Remove build output and test results                         |
-| `make check`    | Run all pre-PR checks                                        |
-
-Use `CONFIGURATION=Release` to build in release mode, e.g. `make build CONFIGURATION=Release`.
-
-Without `make`, use the `dotnet` CLI directly:
-
-```bash
-dotnet tool restore
-dotnet build
-dotnet test
-dotnet format
-```
-
-### Private GitHub Packages
-
-Packages matching `SecureHive.*` are restored from GitHub Packages. CI authenticates
-this source automatically. Locally, authenticate once with a personal access token
-with the `read:packages` scope:
-
-```bash
-dotnet nuget update source GitHub -u <github-user> -p <token> --store-password-in-clear-text
-```
-
-On Windows, you can omit `--store-password-in-clear-text`.
-
-## Project structure
-
-```text
-.
-├── src/                       # Application and library projects (packed as NuGet packages)
-├── tests/                     # Test projects (xUnit v3, Microsoft.Testing.Platform)
-├── .github/                   # Workflows, issue and pull request templates
-├── Directory.Build.props      # Shared build and package settings
-├── Directory.Packages.props   # Central package versions
-├── global.json                # Pinned .NET SDK and test runner
-├── GitVersion.yml             # Versioning configuration
-├── NuGet.config               # Package sources and source mapping
-├── renovate.json5             # Dependency update configuration
-└── AGENTS.md                  # Instructions for AI coding agents
-```
-
-Conventions:
-
-- Put production projects in `src/` and test projects in `tests/`.
-- Name test projects `<Project>.Test` and `<Project>.IntegrationTest`. They get access
-  to `internal` members of `<Project>` automatically.
-- Projects in `tests/` reference xUnit, code coverage, and TRX reporting automatically.
-  Do not add these packages again.
-- Add package versions only to `Directory.Packages.props`, never to a project file.
-- Commit the `packages.lock.json` files. CI restores in locked mode and fails if
-  they are out of date.
-
-Example: add a library and its tests
-
-```bash
-dotnet new classlib -o src/My.Library
-dotnet new console -o tests/My.Library.Test
-dotnet sln add src/My.Library tests/My.Library.Test
-dotnet add tests/My.Library.Test reference src/My.Library
-```
-
-## CI/CD
-
-All workflows use the reusable workflows from
-[Neskatin/Workflows](https://github.com/Neskatin/Workflows).
-
-| Workflow                                            | Trigger                                    | What it does                                                         |
-|-----------------------------------------------------|--------------------------------------------|----------------------------------------------------------------------|
-| [PR Validation](.github/workflows/pr.yml)           | Pull requests to `main`, manual            | Lint, test, build, and pack (no publishing)                          |
-| [Nightly](.github/workflows/nightly.yml)            | Daily at 02:00 UTC on `main`, manual       | Lint, test, build, and NuGet Audit (fails on high vulnerabilities)   |
-| [Deployment](.github/workflows/deployment.yml)      | Push to `main` with changes in `src/` etc. | Version, pack, publish to GitHub Packages, tag `v<version>` and `latest` |
-
-Publishing and tagging run in the GitHub Environment `Blueprint.Dotnet`. Add protection
-rules there if releases need an approval.
-
-## Versioning
-
-Versions are calculated by [GitVersion](https://gitversion.net) from git history and
-`v`-prefixed tags. By default, each release increments the patch version. To bump a
-different part, add one of these to a commit message (the
-[pull request template](.github/pull_request_template.md) has a block for it):
-
-```text
-+semver: major
-+semver: minor
-+semver: patch
-```
-
-Run `make version` to see the version for the current commit.
-
-## Dependency updates
-
-[Renovate](https://docs.renovatebot.com) opens pull requests for NuGet packages, the
-.NET SDK in `global.json`, and the tools in `dotnet-tools.json` once a month. Minor
-and patch NuGet updates are grouped, major updates get their own pull request.
-Security updates ignore the schedule. Nothing is merged automatically.
-
-## License compliance
-
-`make license` checks all direct and transitive packages against the allowed licenses
-in `nuget-allowed-types.json`. Run it whenever you add or update a package. Use the
-other `nuget-*.json` files to ignore packages or to fix packages with missing or
-wrong license information.
-
-## AI coding agents
-
-`AGENTS.md` contains the rules for coding, testing, architecture, and pull requests.
-`CLAUDE.md` and `GEMINI.md` reference it, so all agents follow the same rules.
-Update `AGENTS.md` when your project's conventions change.
-
-## Contributing
-
-See [CONTRIBUTING.md](CONTRIBUTING.md). Record notable changes in
-[CHANGELOG.md](CHANGELOG.md).
-
-## License
-
-This project is licensed under the [MIT License](LICENSE).
+See [CHANGELOG.md](CHANGELOG.md) for changes, [CONTRIBUTING.md](CONTRIBUTING.md) for development and release checks, and [LICENSE](LICENSE) for license terms.

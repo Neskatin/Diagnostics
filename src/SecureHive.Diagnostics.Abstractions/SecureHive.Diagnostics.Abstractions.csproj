@@ -1,0 +1,9 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <Description>
+      SecureHive.Diagnostics.Abstractions provides core abstractions and constants for OpenTelemetry-based instrumentation and diagnostics. It contains interfaces and constants used for tracing, metrics, and logging in SecureHive applications.
+    </Description>
+  </PropertyGroup>
+
+</Project>

@@ -4,14 +4,6 @@ Notable changes to SecureHive.Diagnostics are recorded here. The format follows 
 
 ## [Unreleased]
 
-### Changed
-
-- **Breaking:** The libraries target .NET 11 instead of .NET 10.
-- Packages are published to GitHub Packages instead of Azure Artifacts.
-- Updated OpenTelemetry to 1.17.0.
-
-## Version 1.0.0
-
 ### Added
 
 - Activity helpers for named and typed scopes, root and ignored activities, status, links, baggage, and parent context.

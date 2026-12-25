@@ -4,6 +4,8 @@ Notable changes to SecureHive.Diagnostics are recorded here. The format follows 
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-25
+
 ### Added
 
 - Activity helpers for named and typed scopes, root and ignored activities, status, links, baggage, and parent context.

@@ -1,11 +1,1 @@
 ; Unshipped analyzer release
-
-### New Rules
-
- Rule ID   | Category               | Severity | Notes                                  
------------|------------------------|----------|----------------------------------------
- SHOTEL001 | SecureHive.Diagnostics | Error    | Instrumentation type must be partial   
- SHOTEL003 | SecureHive.Diagnostics | Error    | Instrumentation type must be top-level 
- SHOTEL004 | SecureHive.Diagnostics | Error    | Invalid activity utilities type        
- SHOTEL005 | SecureHive.Diagnostics | Error    | Invalid activity key                   
- SHOTEL006 | SecureHive.Diagnostics | Error    | Invalid activity value type            

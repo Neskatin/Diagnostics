@@ -24,15 +24,7 @@ You still choose the operations to instrument and configure OpenTelemetry collec
 | `SecureHive.Diagnostics.Abstractions` | Only the attributes, contracts, and handwritten activity extensions. Included transitively by `SecureHive.Diagnostics`; installing it alone does **not** enable source generation. |
 | `SecureHive.Diagnostics.AspNetCore`   | Optional HTTP request filters and activity enrichment for ASP.NET Core. Install alongside the main package if you also need generated instrumentation.                             |
 
-The libraries target **.NET 11**. The generator ships inside `SecureHive.Diagnostics` as an analyzer; there is no separate generator package to install.
-
-The packages are published to GitHub Packages, which requires authentication even for public packages. Add the feed once with a personal access token (classic) that has the `read:packages` scope:
-
-```bash
-dotnet nuget add source https://nuget.pkg.github.com/Neskatin/index.json -n GitHub -u <github-user> -p <token> --store-password-in-clear-text
-```
-
-On Windows, you can omit `--store-password-in-clear-text`.
+The generator ships inside `SecureHive.Diagnostics` as an analyzer; there is no separate generator package to install.
 
 ## Quick start: trace an operation and count it
 
@@ -40,7 +32,7 @@ This console example exports traces and metrics to the terminal so you can verif
 
 ### 1. Install
 
-In a .NET 11 console project:
+In a console project:
 
 ```bash
 dotnet add package SecureHive.Diagnostics
@@ -315,7 +307,7 @@ The enrichment processor invokes your callback at **both activity start and end*
 
 ## Development
 
-Requires the [.NET 11 SDK](https://dotnet.microsoft.com/download) (pinned in `global.json`) and optionally `make`. Run `make help` to list all targets.
+Requires the [.NET SDK](https://dotnet.microsoft.com/download) (pinned in `global.json`) and optionally `make`. Run `make help` to list all targets.
 
 ```bash
 make restore   # restore local tools and NuGet packages

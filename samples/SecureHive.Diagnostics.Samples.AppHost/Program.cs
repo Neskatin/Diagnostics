@@ -5,8 +5,9 @@ var builder = DistributedApplication.CreateBuilder(args);
 // MS SQL Server
 var sqlPassword = builder.AddParameter(
     "sql-password",
-    "Pass@word",
-    secret: true
+    CreatePasswordDefault(),
+    secret: true,
+    persist: true
 );
 var sql = builder.AddSqlServer("sql", sqlPassword, port: 51743)
     .WithEndpointProxySupport(false)
@@ -26,8 +27,9 @@ var db = sql.AddDatabase("mssql", "SecureHive.Diagnostics");
 // Postgres
 var postgresPassword = builder.AddParameter(
     "postgres-password",
-    "Pass@word",
-    secret: true
+    CreatePasswordDefault(),
+    secret: true,
+    persist: true
 );
 var postgres = builder.AddPostgres("postgres", password: postgresPassword, port: 51432)
     .WithEndpointProxySupport(false)
@@ -46,8 +48,9 @@ var postgresDb = postgres.AddDatabase("postgresdb", "SecureHive.Diagnostics");
 // Redis
 var redisPassword = builder.AddParameter(
     "redis-password",
-    "Pass@word",
-    secret: true
+    CreatePasswordDefault(),
+    secret: true,
+    persist: true
 );
 var redis = builder.AddRedis("redis", port: 51379)
     .WithEndpointProxySupport(false)
@@ -66,8 +69,9 @@ var redis = builder.AddRedis("redis", port: 51379)
 // Dragonfly
 var dragonflyPassword = builder.AddParameter(
     "dragonfly-password",
-    "Pass@word",
-    secret: true
+    CreatePasswordDefault(),
+    secret: true,
+    persist: true
 );
 var dragonfly = builder.AddContainer("dragonfly-server", "dragonflydb/dragonfly", "v1.40.1")
     .WithImageRegistry("ghcr.io")
@@ -131,3 +135,13 @@ builder.AddProject<Projects.SecureHive_Diagnostics_Samples_ConsoleApp>("console"
     .WithReference(dragonflyConnection).WaitFor(dragonfly);
 
 builder.Build().Run();
+
+// Generated on first run and persisted in user secrets. Special characters are excluded to keep connection strings valid.
+static GenerateParameterDefault CreatePasswordDefault() => new()
+{
+    MinLength = 22,
+    MinLower = 1,
+    MinUpper = 1,
+    MinNumeric = 1,
+    Special = false
+};

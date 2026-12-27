@@ -77,26 +77,30 @@ public interface IInstrumentation
     Activity? StartRootActivity(
         string typeName,
         [CallerMemberName] string callerMemberName = "",
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     );
 
 
     Activity? StartRootActivity<TCallerType>(
         [CallerMemberName] string callerMemberName = "",
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     );
 
 
     Activity? StartRootActivity(
         Type callerType,
         [CallerMemberName] string callerMemberName = "",
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     );
 
 
     Activity? StartRootActivity(
         string name,
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     );
 
 

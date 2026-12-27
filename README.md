@@ -165,9 +165,20 @@ Use stable operation names; put identifiers and other per-request values in tags
 |----------------------------|----------------------------------------------------------------------------------------------------------------------------------------------|
 | `StartActivity`            | Start a child of the current activity, or a new trace if none is active. Defaults to `ActivityKind.Internal`; pass `kind:` for another kind. |
 | `CreateActivity`           | Create an unstarted activity so you can set its parent before calling `activity?.Start()`.                                                   |
-| `StartRootActivity`        | Start a separate trace and link it to the current activity, if present.                                                                      |
+| `StartRootActivity`        | Start a separate trace and link it to the current activity, if present. Pass `linkType:` to classify the link.                               |
 | `StartIgnoredActivity`     | Start an activity and mark it irrelevant by clearing `Recorded` and `IsAllDataRequested`.                                                    |
 | `StartIgnoredRootActivity` | Combine the separate-root behavior with the ignored flags.                                                                                   |
+
+For example, a queue worker can give each job its own trace that links back to the worker:
+
+```csharp
+using var activity = OrdersInstrumentation.StartRootActivity(
+    name: "orders.process_job",
+    kind: ActivityKind.Consumer,
+    linkType: ActivityLinkType.CausedBy);
+```
+
+The link type defaults to `ActivityLinkType.ContinuationOf`.
 
 Ignored activities change recording flags; they are not a general suppression scope for every downstream instrumentation or exporter.
 

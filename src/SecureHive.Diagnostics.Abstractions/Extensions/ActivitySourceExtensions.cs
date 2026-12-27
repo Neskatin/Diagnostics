@@ -6,6 +6,7 @@ namespace SecureHive.Diagnostics.Abstractions.Extensions;
 
 public static class ActivitySourceExtensions
 {
+    private const string RootParentId = "root";
 
     public static Activity? StartActivity(
         this ActivitySource activitySource, string typeName,
@@ -80,43 +81,38 @@ public static class ActivitySourceExtensions
         this ActivitySource activitySource,
         string typeName,
         [CallerMemberName] string callerMemberName = "",
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     ) =>
-        activitySource.StartRootActivity($"{typeName}.{callerMemberName}", kind);
+        activitySource.StartRootActivity($"{typeName}.{callerMemberName}", kind, linkType);
 
     public static Activity? StartRootActivity<TCallerType>(
         this ActivitySource activitySource,
         [CallerMemberName] string callerMemberName = "",
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     ) =>
-        activitySource.StartRootActivity($"{typeof(TCallerType).GetFriendlyName()}.{callerMemberName}", kind);
+        activitySource.StartRootActivity($"{typeof(TCallerType).GetFriendlyName()}.{callerMemberName}", kind, linkType);
 
     public static Activity? StartRootActivity(
         this ActivitySource activitySource,
         Type callerType,
         [CallerMemberName] string callerMemberName = "",
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     ) =>
-        activitySource.StartRootActivity($"{callerType.GetFriendlyName()}.{callerMemberName}", kind);
+        activitySource.StartRootActivity($"{callerType.GetFriendlyName()}.{callerMemberName}", kind, linkType);
 
     public static Activity? StartRootActivity(
         this ActivitySource activitySource,
         string name,
-        ActivityKind kind = ActivityKind.Internal
+        ActivityKind kind = ActivityKind.Internal,
+        ActivityLinkType linkType = ActivityLinkType.ContinuationOf
     )
     {
         ArgumentNullException.ThrowIfNull(activitySource);
 
-        var context = new ActivityContext(ActivityTraceId.CreateRandom(), ActivitySpanId.CreateRandom(), ActivityTraceFlags.Recorded);
-
-        return activitySource.StartActivity(
-            name,
-            kind,
-            context,
-            links: Activity.Current is null
-                ? null
-                : [new(Activity.Current.Context, new() { { TagConstant.LinkType, nameof(ActivityLinkType.ContinuationOf) } })]
-        );
+        return StartLinkedRootActivity(activitySource, name, kind, linkType);
     }
 
     public static Activity? StartIgnoredActivity(
@@ -150,21 +146,23 @@ public static class ActivitySourceExtensions
     {
         ArgumentNullException.ThrowIfNull(activitySource);
 
+        var current = Activity.Current;
+        if (current is null)
+            return activitySource.StartIgnoredRootActivity(name, kind);
+
         var context = new ActivityContext(
-            Activity.Current?.TraceId ?? ActivityTraceId.CreateRandom(),
-            ActivitySpanId.CreateRandom(),
+            current.TraceId,
+            current.SpanId,
             ActivityTraceFlags.None,
-            Activity.Current?.TraceStateString,
-            Activity.Current?.HasRemoteParent ?? false
+            current.TraceStateString,
+            current.HasRemoteParent
         );
 
         var activity = activitySource.StartActivity(
             name,
             kind,
             context,
-            links: Activity.Current is null
-                ? null
-                : [new(Activity.Current.Context, new() { { TagConstant.LinkType, nameof(ActivityLinkType.ContinuationOf) } })]
+            links: [CreateLink(current, ActivityLinkType.ContinuationOf)]
         );
 
         activity.MarkAsIrrelevant();
@@ -203,24 +201,51 @@ public static class ActivitySourceExtensions
     {
         ArgumentNullException.ThrowIfNull(activitySource);
 
-        var context = new ActivityContext(
-            ActivityTraceId.CreateRandom(),
-            ActivitySpanId.CreateRandom(),
-            ActivityTraceFlags.None
-        );
-
-        var activity = activitySource.StartActivity(
-            name,
-            kind,
-            context,
-            links: Activity.Current is null
-                ? null
-                : [new(Activity.Current.Context, new() { { TagConstant.LinkType, nameof(ActivityLinkType.ContinuationOf) } })]
-        );
+        var activity = StartLinkedRootActivity(activitySource, name, kind, ActivityLinkType.ContinuationOf);
 
         activity.MarkAsIrrelevant();
 
         return activity;
     }
-}
 
+    private static Activity? StartLinkedRootActivity(
+        ActivitySource activitySource,
+        string name,
+        ActivityKind kind,
+        ActivityLinkType linkType
+    )
+    {
+        var previous = Activity.Current;
+        Activity? activity;
+
+        // Create without an ambient or explicit parent so samplers treat the activity as a root.
+        Activity.Current = null;
+        try
+        {
+            activity = activitySource.CreateActivity(
+                name,
+                kind,
+                parentContext: default,
+                links: previous is null ? null : [CreateLink(previous, linkType)],
+                idFormat: ActivityIdFormat.W3C
+            );
+        }
+        finally
+        {
+            Activity.Current = previous;
+        }
+
+        if (activity is null)
+            return null;
+
+        // Start with the previous activity as current so that stopping restores it. A parent ID that is not a
+        // W3C ID keeps Start from adopting the previous activity, while ParentSpanId stays unset for exporters.
+        if (previous is not null)
+            activity.SetParentId(RootParentId);
+
+        return activity.Start();
+    }
+
+    private static ActivityLink CreateLink(Activity activity, ActivityLinkType linkType) =>
+        new(activity.Context, new() { { TagConstant.LinkType, linkType.ToString() } });
+}

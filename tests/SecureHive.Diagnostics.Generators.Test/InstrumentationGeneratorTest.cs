@@ -46,6 +46,9 @@ public sealed class InstrumentationGeneratorTest
         Assert.Single(type.GetMembers("ActivitySource"));
         Assert.Equal(implementsContract, type.AllInterfaces.Any(contract => contract.Name == "IInstrumentation"));
         Assert.Contains("StartRootActivity", generated);
+        var rootMethods = type.GetMembers("StartRootActivity").OfType<IMethodSymbol>().ToList();
+        Assert.Equal(4, rootMethods.Count);
+        Assert.All(rootMethods, method => Assert.Equal("linkType", method.Parameters[^1].Name));
     }
 
     private static CSharpCompilation CreateCompilation(string declaration)

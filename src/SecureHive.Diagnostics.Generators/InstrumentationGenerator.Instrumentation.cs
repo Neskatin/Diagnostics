@@ -248,24 +248,28 @@ public sealed partial class InstrumentationGenerator
                      public {{staticModifier}}global::System.Diagnostics.Activity? StartRootActivity(
                          string typeName,
                          [global::System.Runtime.CompilerServices.CallerMemberName] string callerMemberName = "",
-                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal) =>
-                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity(ActivitySource, typeName, callerMemberName, kind);
+                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal,
+                         global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType linkType = global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType.ContinuationOf) =>
+                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity(ActivitySource, typeName, callerMemberName, kind, linkType);
 
                      public {{staticModifier}}global::System.Diagnostics.Activity? StartRootActivity<TCallerType>(
                          [global::System.Runtime.CompilerServices.CallerMemberName] string callerMemberName = "",
-                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal) =>
-                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity<TCallerType>(ActivitySource, callerMemberName, kind);
+                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal,
+                         global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType linkType = global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType.ContinuationOf) =>
+                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity<TCallerType>(ActivitySource, callerMemberName, kind, linkType);
 
                      public {{staticModifier}}global::System.Diagnostics.Activity? StartRootActivity(
                          global::System.Type callerType,
                          [global::System.Runtime.CompilerServices.CallerMemberName] string callerMemberName = "",
-                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal) =>
-                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity(ActivitySource, callerType, callerMemberName, kind);
+                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal,
+                         global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType linkType = global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType.ContinuationOf) =>
+                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity(ActivitySource, callerType, callerMemberName, kind, linkType);
 
                      public {{staticModifier}}global::System.Diagnostics.Activity? StartRootActivity(
                          string name,
-                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal) =>
-                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity(ActivitySource, name, kind);
+                         global::System.Diagnostics.ActivityKind kind = global::System.Diagnostics.ActivityKind.Internal,
+                         global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType linkType = global::SecureHive.Diagnostics.Abstractions.Contracts.ActivityLinkType.ContinuationOf) =>
+                         global::SecureHive.Diagnostics.Abstractions.Extensions.ActivitySourceExtensions.StartRootActivity(ActivitySource, name, kind, linkType);
 
                      public {{staticModifier}}global::System.Diagnostics.Activity? StartIgnoredActivity(
                          string typeName,

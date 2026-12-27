@@ -11,6 +11,8 @@ SOLUTION      ?= $(firstword $(wildcard *.slnx))
 CONFIGURATION ?= Debug
 RESULTS_DIR   := TestResults
 COVERAGE_DIR  := $(RESULTS_DIR)/coverage
+AOT_SAMPLE    := samples/SecureHive.Diagnostics.Samples.AotApp
+AOT_DIR       := $(AOT_SAMPLE)/bin/aot
 
 .DEFAULT_GOAL := help
 
@@ -34,6 +36,11 @@ build: ## Build the solution
 .PHONY: test
 test: ## Run all tests
 	dotnet test --solution $(SOLUTION) --configuration $(CONFIGURATION)
+
+.PHONY: aot
+aot: ## Publish the Native AOT sample and run its checks (needs clang or gcc)
+	dotnet publish $(AOT_SAMPLE) --configuration Release --output $(AOT_DIR)
+	$(AOT_DIR)/$(notdir $(AOT_SAMPLE))
 
 .PHONY: coverage
 coverage: tools ## Run tests with code coverage and generate an HTML report

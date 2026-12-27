@@ -218,6 +218,26 @@ Setter names are **`Set<FieldName>Tag`** and **`Set<FieldName>Baggage`**. The co
 
 Setters return the supplied activity for chaining. A null activity is safe, and a null value leaves the existing value unchanged. Non-string baggage values are converted with `ToString()`. Tag setters serialize dictionary values as JSON and materialize supported generic enumerable values as arrays; see the [typed tag examples](samples/SecureHive.Diagnostics.Samples.ConsoleApp/TagActivityTags.cs).
 
+### Native AOT and trimming
+
+The packages support Native AOT and trimming. Only tags that are serialized as JSON, such as `Dictionary<string, string>` or `List<Guid>`, need extra setup: pass a source-generated `JsonSerializerContext` that lists their types.
+
+```csharp
+using System.Text.Json.Serialization;
+
+[JsonSerializable(typeof(Dictionary<string, string>))]
+internal sealed partial class OrderJsonContext : JsonSerializerContext;
+
+[ActivityExtensions(JsonSerializerContext = typeof(OrderJsonContext))]
+public static partial class OrderActivityFields
+{
+    [Tag(typeof(Dictionary<string, string>))]
+    public const string Labels = "orders.labels";
+}
+```
+
+The context is optional otherwise. Without it, these setters use reflection-based serialization, which causes `IL2026`/`IL3050` warnings and throws in Native AOT applications. A tag type missing from the context throws when its setter runs. The options of the context, such as the naming policy, apply to the tag values.
+
 ### Allow only selected baggage keys to leave your process
 
 ```csharp
@@ -313,6 +333,7 @@ The enrichment processor invokes your callback at **both activity start and end*
 - [Console instrumentation](samples/SecureHive.Diagnostics.Samples.ConsoleApp/ConsoleInstrumentation.cs): create a counter from the generated meter.
 - [Console telemetry examples](samples/SecureHive.Diagnostics.Samples.ConsoleApp/ConsoleTelemetryExamples.cs): activity overloads, status, links, baggage, and parent assignment.
 - [Typed tag declarations](samples/SecureHive.Diagnostics.Samples.ConsoleApp/TagActivityTags.cs): scalar, collection, nullable, and dictionary values.
+- [Native AOT sample](samples/SecureHive.Diagnostics.Samples.AotApp/Program.cs): JSON tags with a source-generated context, request enrichment, and OTLP export.
 - [Web API sample](samples/SecureHive.Diagnostics.Samples.WebApi/Program.cs): HTTP instrumentation and request enrichment.
 - [Shared telemetry setup](samples/SecureHive.Diagnostics.Samples.Shared/SampleTelemetryRegistration.cs): OTLP export and storage instrumentation registration.
 
@@ -324,6 +345,7 @@ Requires the [.NET SDK](https://dotnet.microsoft.com/download) (pinned in `globa
 make restore   # restore local tools and NuGet packages
 make build     # build the solution
 make test      # run all tests
+make aot       # publish and run the Native AOT sample (needs clang or gcc)
 make check     # all pre-PR checks: restore, build, test, lint, license
 ```
 

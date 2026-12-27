@@ -51,6 +51,68 @@ public sealed class InstrumentationGeneratorTest
         Assert.All(rootMethods, method => Assert.Equal("linkType", method.Parameters[^1].Name));
     }
 
+    [Theory]
+    [InlineData("[ActivityExtensions]", "JsonSerializer.Serialize(value))")]
+    [InlineData("[ActivityExtensions(JsonSerializerContext = null)]", "JsonSerializer.Serialize(value))")]
+    [InlineData(
+        "[ActivityExtensions(JsonSerializerContext = typeof(TagJsonContext))]",
+        "JsonSerializer.Serialize(value, typeof(global::System.Collections.Generic.Dictionary<string, string>), global::TagJsonContext.Default))"
+    )]
+    public void Generate_JsonTag_UsesConfiguredSerializer(string attribute, string expectedExpression)
+    {
+        // Arrange
+        var compilation = CreateCompilation(attribute + """
+             public static partial class Tags
+            {
+                [Tag(typeof(System.Collections.Generic.Dictionary<string, string>))] public const string Labels = "labels";
+                [Tag(typeof(System.Collections.Generic.List<string>))] public const string Names = "names";
+            }
+            """ + JsonContextDeclaration);
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new InstrumentationGenerator());
+
+        // Act
+        driver = driver.RunGeneratorsAndUpdateCompilation(compilation, out var output, out var diagnostics, TestContext.Current.CancellationToken);
+        var generated = Assert.Single(driver.GetRunResult().GeneratedTrees).ToString();
+
+        // Assert
+        Assert.Empty(diagnostics);
+        Assert.DoesNotContain(output.GetDiagnostics(TestContext.Current.CancellationToken), diagnostic => diagnostic.Severity == DiagnosticSeverity.Error);
+        Assert.Contains(expectedExpression, generated);
+        Assert.Contains("Enumerable.ToArray<string>(value)", generated);
+    }
+
+    [Theory]
+    [InlineData("string")]
+    [InlineData("int[]")]
+    [InlineData("System.Text.Json.Serialization.JsonSerializerContext")]
+    public void Generate_InvalidJsonSerializerContext_ReportsDiagnosticWithoutGeneratingSource(string contextType)
+    {
+        // Arrange
+        var compilation = CreateCompilation(
+            $"[ActivityExtensions(JsonSerializerContext = typeof({contextType}))] public static partial class Tags {{ [Tag] public const string Name = \"name\"; }}"
+        );
+        GeneratorDriver driver = CSharpGeneratorDriver.Create(new InstrumentationGenerator());
+
+        // Act
+        var result = driver.RunGenerators(compilation, TestContext.Current.CancellationToken).GetRunResult();
+
+        // Assert
+        Assert.Equal("SHOTEL007", Assert.Single(result.Diagnostics).Id);
+        Assert.Empty(result.GeneratedTrees);
+    }
+
+    // Stands in for the output of the System.Text.Json source generator, which does not run in these tests.
+    private const string JsonContextDeclaration = """
+
+        internal sealed class TagJsonContext : System.Text.Json.Serialization.JsonSerializerContext
+        {
+            public TagJsonContext() : base(null) { }
+            public static TagJsonContext Default { get; } = new();
+            protected override System.Text.Json.JsonSerializerOptions GeneratedSerializerOptions => null;
+            public override System.Text.Json.Serialization.Metadata.JsonTypeInfo GetTypeInfo(System.Type type) => null;
+        }
+        """;
+
     private static CSharpCompilation CreateCompilation(string declaration)
     {
         var platformAssemblies = ((string)AppContext.GetData("TRUSTED_PLATFORM_ASSEMBLIES")!).Split(Path.PathSeparator);

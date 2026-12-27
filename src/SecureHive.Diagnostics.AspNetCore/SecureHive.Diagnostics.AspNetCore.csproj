@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
     <Description>ASP.NET Core request filtering and activity enrichment helpers for OpenTelemetry tracing.</Description>
   </PropertyGroup>
 

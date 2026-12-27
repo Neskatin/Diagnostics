@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <ProjectReference Include="../../src/SecureHive.Diagnostics/SecureHive.Diagnostics.csproj"/>
+  </ItemGroup>
+</Project>

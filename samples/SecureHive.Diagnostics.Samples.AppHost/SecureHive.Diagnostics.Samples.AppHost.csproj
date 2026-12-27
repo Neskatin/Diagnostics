@@ -1,0 +1,24 @@
+<Project Sdk="Aspire.AppHost.Sdk/13.6.5">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <SkipValidateAspireHostProjectResources>true</SkipValidateAspireHostProjectResources>
+    <UserSecretsId>securehive-diagnostics-samples-apphost</UserSecretsId>
+    <!-- The samples run without the optional Aspire CLI bundle. -->
+    <NoWarn>$(NoWarn);ASPIRE010</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Aspire.Hosting.AppHost"/>
+    <PackageReference Include="Aspire.Hosting.SqlServer"/>
+    <PackageReference Include="Aspire.Hosting.PostgreSQL"/>
+    <PackageReference Include="Aspire.Hosting.Redis"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../SecureHive.Diagnostics.Samples.ConsoleApp/SecureHive.Diagnostics.Samples.ConsoleApp.csproj" />
+    <ProjectReference Include="../SecureHive.Diagnostics.Samples.WebApi/SecureHive.Diagnostics.Samples.WebApi.csproj" />
+    <ProjectReference Include="../SecureHive.Diagnostics.Samples.WorkerService/SecureHive.Diagnostics.Samples.WorkerService.csproj" />
+  </ItemGroup>
+
+</Project>

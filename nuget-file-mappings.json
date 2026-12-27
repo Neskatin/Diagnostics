@@ -1,2 +1,4 @@
 ﻿{
+  "licenses/Microsoft.Data.SqlClient.SNI.runtime-6.0.2.txt": "Microsoft-SqlClient-SNI",
+  "licenses/Microsoft.Testing.Extensions.CodeCoverage-18.6.2.txt": "Microsoft-NET-Library"
 }

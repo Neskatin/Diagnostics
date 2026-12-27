@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenTelemetry"/>
+    <PackageReference Include="OpenTelemetry.Exporter.OpenTelemetryProtocol"/>
+    <PackageReference Include="OpenTelemetry.Extensions.Hosting"/>
+    <PackageReference Include="OpenTelemetry.Instrumentation.AspNetCore"/>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/SecureHive.Diagnostics.AspNetCore/SecureHive.Diagnostics.AspNetCore.csproj"/>
+    <ProjectReference Include="../../src/SecureHive.Diagnostics.Generators/SecureHive.Diagnostics.Generators.csproj" OutputItemType="Analyzer" ReferenceOutputAssembly="false"/>
+    <ProjectReference Include="../SecureHive.Diagnostics.Samples.Shared/SecureHive.Diagnostics.Samples.Shared.csproj"/>
+  </ItemGroup>
+
+</Project>

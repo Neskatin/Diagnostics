@@ -9,6 +9,7 @@
     <File Path="CHANGELOG.md" />
     <File Path="CONTRIBUTING.md" />
     <File Path="Directory.Build.props" />
+    <File Path="Directory.Build.targets" />
     <File Path="Directory.Packages.props" />
     <File Path="dotnet-tools.json" />
     <File Path="GitVersion.yml" />
@@ -31,6 +32,7 @@
   </Folder>
   <Folder Name="/samples/">
     <File Path="samples\Directory.Build.props" />
+    <Project Path="samples/SecureHive.Diagnostics.Samples.AotApp/SecureHive.Diagnostics.Samples.AotApp.csproj" />
     <Project Path="samples/SecureHive.Diagnostics.Samples.AppHost/SecureHive.Diagnostics.Samples.AppHost.csproj" />
     <Project Path="samples/SecureHive.Diagnostics.Samples.ConsoleApp/SecureHive.Diagnostics.Samples.ConsoleApp.csproj" />
     <Project Path="samples/SecureHive.Diagnostics.Samples.Shared/SecureHive.Diagnostics.Samples.Shared.csproj" />

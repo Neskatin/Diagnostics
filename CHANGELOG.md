@@ -4,6 +4,14 @@ Notable changes to SecureHive.Diagnostics are recorded here. The format follows 
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-27
+
+### Added
+
+- Native AOT and trimming support for all packages.
+- `ActivityExtensionsAttribute.JsonSerializerContext` to serialize JSON tag values with a source-generated context, validated by diagnostic `SHOTEL007`.
+- Native AOT sample, run by `make aot`.
+
 ## [1.0.0] - 2026-12-25
 
 ### Added

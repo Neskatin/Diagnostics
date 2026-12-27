@@ -1,6 +1,7 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
+    <IsAotCompatible>true</IsAotCompatible>
     <Description>
       A .NET library that provides instrumentation and telemetry capabilities for application monitoring, including activity tracking, metrics collection, and OpenTelemetry integration. Supports various operation types such as queries, commands, caching, and services with built-in activity scoping.
     </Description>
